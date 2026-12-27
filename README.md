@@ -37,14 +37,26 @@ Once on the site:
 4. Name the playlist
 5. Once finished, click 'SAVE TO SPOTIFY'
 
+> **Note:** Spotify only lets apps in development mode be used by a handful of Spotify accounts that the developer adds to an allowlist. Other visitors can browse the interface, but Spotify will block their login.
+
 ## Status
 The goals for the assignment have been completed as of May 8th, 2024. Additional components for this project are under consideration.
 
+## 2026 Spotify Compatibility Update
+Spotify retired several parts of its Web API after this project was built, which broke login and playlist saving. The original version is preserved under the [`v1-original`](https://github.com/joshayala/jamming/tree/v1-original) tag. The update only touches `src/util/Spotify/Spotify.js`; the components and styling are unchanged.
+
++ **Login:** Switched from the implicit grant (removed November 2025) to the [Authorization Code with PKCE](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow) flow, including a `state` check.
++ **Creating playlists:** `POST /users/{id}/playlists` was removed in February 2026, so the app now uses `POST /me/playlists`, which also removes the extra `GET /me` request.
++ **Adding tracks:** `POST /playlists/{id}/tracks` was replaced with `POST /playlists/{id}/items`.
++ **Search:** Spotify lowered the default number of results from 20 to 5, so the app now asks for the new maximum of 10.
+
+To run it locally, `npm start` serves the app at `http://127.0.0.1:3000` (set by `HOST` in `.env`) rather than `localhost`, because Spotify no longer accepts `localhost` redirect URIs. That address must also be registered as a redirect URI in the Spotify Developer Dashboard.
+
 ## What I'd Do Differently Now
-*Looking back in December 2026. The code is intentionally left as I wrote it in May 2024 so it shows where I was at the time.*
+*Looking back in December 2026. Apart from the Spotify compatibility update above, the code is intentionally left as I wrote it in May 2024 so it shows where I was at the time.*
 
 ### Authentication & API
-+ **Use Authorization Code with PKCE instead of the implicit grant.** The app reads `access_token` straight out of the URL (`response_type=token`), which exposes the token in browser history. Spotify has since removed the implicit grant entirely (November 2025).
++ **Use Authorization Code with PKCE instead of the implicit grant.** The app read `access_token` straight out of the URL (`response_type=token`), which exposed the token in browser history. Spotify has since removed the implicit grant entirely (November 2025). *Done in the 2026 compatibility update.*
 + **Don't redirect in the middle of an action.** `getAccessToken()` sends the user to Spotify whenever there's no token, including partway through a search, so the search term is lost. I'd add an explicit "Connect Spotify" step and keep auth state in React.
 + **Encode user input.** The search term is put into the URL without `encodeURIComponent`, so queries containing `&`, `#`, or `?` break.
 + **Handle errors.** Nothing checks `response.ok`, so an expired token or rate limit shows up as `Cannot read properties of undefined`. I'd replace the nested `.then()` chains with `async`/`await`, `try`/`catch`, and visible loading and error states.
